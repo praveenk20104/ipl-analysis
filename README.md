@@ -1,95 +1,68 @@
-# IPL 360° · 3D Analytics Dashboard (2008–2022)
+# IPL Analysis Dashboard
 
-Premium, fully responsive 3D cricket analytics dashboard. Ye phone, tablet, laptop, desktop aur Smart TV, sab pe chalta hai.
-**Stack:** React 19 + Vite + Tailwind CSS v4 + ECharts (+ echarts-gl 3D) + React Three Fiber + Motion. Hosting Vercel pe hoti hai.
+Premium, IPL-themed 3D analytics dashboard (2008–2022). Phone, tablet, laptop, desktop aur Smart TV, sab pe chalta hai.
 
-**Data accuracy:** 74/74 automated checks pass hote hain, official IPL records ke against (`data-pipeline/output/verification_report.csv` dekhein).
+- **Theme:** IPL night match. Hero mein 3D stadium hai (floodlights, crowd, LED boards, aur har delivery pe six jaati ball), scoreboard-style numbers, aur team colours mein player trading cards.
+- **Filters:** Season + Team har page pe hain. Players page pe search, role aur sort bhi hai. Filters URL mein save hote hain, isliye koi bhi filtered view link se share kar sakte ho.
+- **Accuracy:** 74/74 official-record checks aur 24 filter-engine checks pass hote hain (`npm run verify`).
+- **Stack:** React 19 + Vite + Tailwind v4 + ECharts (+echarts-gl) + React Three Fiber + Motion. Hosting Vercel pe hoti hai.
 
 ---
 
-## 1. Computer pe chalana (local)
-
-1. **Node.js LTS** install karein: https://nodejs.org (version 20.19+ ya 22+)
-2. Is folder mein terminal kholein aur ye chalayein:
-   ```bash
-   npm install
-   npm run dev
-   ```
-3. Browser mein `http://localhost:5173` kholein.
-4. Phone pe test karne ke liye (laptop aur phone same WiFi pe hon):
-   ```bash
-   npm run dev -- --host
-   ```
-   Terminal mein `Network: http://192.168.x.x:5173` wala link dikhega, use phone mein kholein.
-
-## 2. Player photos add karna
-
-1. `data-pipeline/output/players.csv` mein har player ka **slug** diya hai (jaise `v-kohli`, `rg-sharma`, `jj-bumrah`).
-2. Photo ka naam slug pe rakhein: `v-kohli.webp`. Size square 400×400, WebP format, ~30 KB (https://squoosh.app free hai).
-3. File `public/players/` folder mein daalein.
-4. `npm run dev` ya `npm run build` chalate hi `public/players/manifest.json` apne aap ban jata hai. Photo har jagah dikhne lagegi: profile, leaderboard, search, caps.
-5. Jis player ki photo nahi hai, uske liye team-colour monogram dikhta hai, isliye koi box khaali nahi dikhega.
-
-> ⚠️ Sirf licensed ya free-licence photos use karein (jaise Wikimedia Commons, credit ke saath). IPL/BCCI/ESPNcricinfo ki photos copyrighted hain.
-
-## 3. GitHub pe upload
-
+## 1. Local chalana
 ```bash
-git init
-git add .
-git commit -m "IPL 360 3D dashboard"
+npm install
+npm run dev            # http://localhost:5173
+npm run dev -- --host  # same WiFi pe phone se kholne ke liye
+```
+
+## 2. Player photos (har player ki photo)
+Jab tak kisi player ki photo nahi hai, uske liye **team kit mein illustrated portrait** dikhta hai, isliye koi card khaali nahi dikhta. Asli photos lagane ke do tareeke hain:
+
+**Option A: Photos folder (recommended)**
+```bash
+pip install pillow
+python tools/add_photos.py "C:/path/to/photos"
+```
+- File ka naam player ke naam pe rakho: `Virat Kohli.jpg`, `jasprit-bumrah.png`, `MS Dhoni.jpeg`. Script khud player match karta hai.
+- Photo apne aap square crop hogi (upar ka hissa, yaani chehra, rakha jata hai), 400×400 WebP mein convert hogi, aur `public/players/` mein save hogi.
+- Uske baad `npm run build` ya deploy karo. Photo har jagah dikhegi: cards, profile, leaderboards, compare.
+
+**Option B: Photo URLs**
+- `tools/photo-urls-template.csv` mein saare 653 players ke slug aur naam hain.
+- `url` column bharo, aur file ko `public/players/photo-urls.csv` naam se save karo.
+
+> ⚠️ Sirf wahi photos use karo jinke rights tumhare paas hain (licensed, ya Wikimedia Commons jaisi free-licence photos credit ke saath). IPL/BCCI/news sites ki photos copyrighted hoti hain.
+
+## 3. Deploy (Vercel, free)
+```bash
+git init && git add . && git commit -m "IPL Analysis Dashboard"
 git branch -M main
-git remote add origin https://github.com/<your-username>/ipl-3d-dashboard.git
+git remote add origin https://github.com/<username>/ipl-analysis-dashboard.git
 git push -u origin main
 ```
-(Pehle GitHub pe `ipl-3d-dashboard` naam ki **khaali** repo bana lein.)
+vercel.com → **Add New → Project** → repo import karo → **Deploy**. Framework Vite apne aap detect hoga.
+Link milega: `https://ipl-analysis-dashboard.vercel.app`. Har `git push` pe site apne aap update hogi.
 
-## 4. Vercel pe deploy (free, 5 minute)
+## 4. Shareable links
+- `/#/home?season=2016&team=rcb`: RCB ka 2016 season
+- `/#/player/v-kohli`: Virat Kohli
+- `/#/players?team=csk&sort=wk`: CSK ke top wicket-takers
+- `/#/team/mi`: Mumbai Indians · `/#/venues` · `/#/data`
 
-1. https://vercel.com pe jaayein → **Continue with GitHub** se login karein.
-2. **Add New → Project** → `ipl-3d-dashboard` repo choose karein → **Import**.
-3. Framework Preset **Vite** apne aap detect hoga. Build Command `npm run build`, Output `dist`. Kuch badalna nahi hai.
-4. **Deploy** dabayein. Aapka link aa jayega: `https://ipl-3d-dashboard.vercel.app`
-5. Iske baad jab bhi `git push` karenge, site apne aap update ho jayegi.
-
-**Apna domain (optional):** Vercel → Project → Settings → Domains → domain add karein → jo DNS records dikhein, unhe domain provider pe daal dein.
-
-## 5. Shareable links
-
-Har view ka apna URL hai, client ko direct bhej sakte hain:
-- `/#/overview/2016`: 2016 season
-- `/#/players/v-kohli`: Virat Kohli profile
-- `/#/teams/csk`: Chennai Super Kings
-- `/#/venues` · `/#/about`
-
-## 6. Data dobara generate karna (optional)
-
+## 5. Data dobara banana (optional)
 ```bash
 pip install pandas numpy
-# apni dono CSV files data-pipeline/raw/ mein daalein: matches.csv aur balls.csv
-python data-pipeline/run_all.py
+# dono source CSV: data-pipeline/raw/matches.csv aur data-pipeline/raw/balls.csv
+python data-pipeline/run_all.py   # cleaning → stats → 74 checks → public/data/*.json
+npm run verify                    # filter engine checks
 ```
-Ye cleaning, stats, 74 accuracy checks aur `public/data/*.json` sab dobara bana deta hai.
 
-## 7. Har device pe kaise kaam karta hai
-
-| Device | Layout |
+## 6. Devices
+| Device | Kya milta hai |
 |---|---|
-| Phone (Android / iPhone) | 1–2 column, neeche bottom nav, notch-safe, 44px+ touch targets, 3D charts ke liye "Rotate 3D" button taaki page scroll na atke |
-| Tablet / iPad | 2–4 column, bottom nav |
-| Laptop / Desktop | Sidebar + 3–8 column grid, 3D tilt cards (mouse se) |
-| Smart TV / 4K | Fluid text (root font 24px tak), wide grids, remote/keyboard se navigation ke liye focus rings |
-| Purane/kamzor devices | WebGL ball ki jagah static ball, auto-rotate band (`prefers-reduced-motion` bhi respect hota hai) |
-
-**Performance:** pehli load ~90 KB gzip ki hai. 3D engine, charts aur player data sirf zaroorat padne pe load hote hain. Vercel gzip/brotli aur caching apne aap karta hai (`vercel.json`).
-
-## 8. Folder structure
-
-```
-public/data/        dashboard JSON (pipeline se banta hai)
-public/players/     player photos + manifest.json
-src/pages/          Overview, Players, Teams, Venues, About
-src/components/     Chart, Chart3D, Hero3D (3D ball), TiltCard, PlayerAvatar, PlayerSearch, Layout, ui
-src/lib/            data loading, hooks (responsive / low-power / router), theme, format
-data-pipeline/      Python cleaning + stats + verification scripts
-```
+| Phone | 1–2 column, bottom nav, 44px+ touch targets, notch-safe. 3D chart ke liye "Rotate 3D" button hai taaki page scroll na atke |
+| Tablet / iPad | 2–3 column cards |
+| Laptop / Desktop | Top nav, 4-column cards, mouse se 3D tilt |
+| Smart TV / 4K | Text apne aap bada hota hai, 6-column cards, remote ke liye focus rings |
+| Purane devices | 3D stadium ki jagah halka illustration, motion kam |

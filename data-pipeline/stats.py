@@ -203,7 +203,10 @@ bowl.to_csv(f'{OUT}/bowling_career.csv',index=False); bowl_season.to_csv(f'{OUT}
 field.sort_values('catches',ascending=False).to_csv(f'{OUT}/fielding_career.csv',index=False)
 bi.rename(columns={'id':'match_id','how':'dismissal'}).to_csv(f'{OUT}/batting_innings.csv',index=False)
 bw_inn.rename(columns={'id':'match_id','wkts':'wickets'}).to_csv(f'{OUT}/bowling_innings.csv',index=False)
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from fullnames import FULL
+players.insert(1,'full_name',players.player.map(lambda n: FULL.get(n,n)))
 players.to_csv(f'{OUT}/players.csv',index=False)
+players=players.drop(columns=['full_name'])
 team_overall.to_csv(f'{OUT}/teams_overall.csv',index=False); team_season.to_csv(f'{OUT}/teams_by_season.csv',index=False)
 points.to_csv(f'{OUT}/points_table.csv',index=False); h2h.to_csv(f'{OUT}/head_to_head.csv',index=False)
 venues.to_csv(f'{OUT}/venues.csv',index=False); season_summary.to_csv(f'{OUT}/season_summary.csv',index=False)

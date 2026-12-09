@@ -1,94 +1,74 @@
 import { useMemo, useState } from 'react'
-import { MapPin, Scale, Flame, Building2 } from 'lucide-react'
-import { useData } from '../lib/data'
-import { useRemPx, useScreen } from '../lib/hooks'
-import { baseOption, axis, gradBarH, GOLD, CYAN } from '../lib/theme'
+import { motion } from 'motion/react'
+import { MapPin } from 'lucide-react'
+import { useApp } from '../App'
+import { filterMatches, venueStats } from '../lib/agg'
 import { num, dec } from '../lib/format'
-import { Card, Title, Chip, Kpi, TeamBadge, Skeleton, ErrorBox } from '../components/ui'
-import Chart from '../components/Chart'
+import { FilterBar } from '../components/Layout'
+import { Section, Stat, Segmented, TeamChip } from '../components/ui'
 
 export default function Venues() {
-  const { data, error } = useData('venues', 'overview')
-  const [country, setCountry] = useState('All')
+  const { idx, M, filters } = useApp()
+  const [country, setCountry] = useState('all')
   const [sel, setSel] = useState(null)
-  const rem = useRemPx(); const scr = useScreen()
-  const list = useMemo(() => (data ? data[0].filter((v) => country === 'All' || v.country === country) : []), [data, country])
-  if (error) return <ErrorBox error={error} />
-  if (!data) return <div className="grid gap-4"><Skeleton className="h-24" /><Skeleton className="h-96" /></div>
-  const [venues, ov] = data; const T = ov.teams
-  const v = list.find((x) => x.venue === sel) || list[0]
-  const top = list.filter((x) => x.matches >= (country === 'All' ? 8 : 1))
-  const bubble = {
-    ...baseOption(rem),
-    tooltip: { ...baseOption(rem).tooltip, formatter: (x) => { const r = x.data.r; return `<b>${r.venue}</b>, ${r.city}<br/>${r.matches} matches<br/>Avg 1st-inns: <b>${dec(r.avg_first_innings, 1)}</b><br/>Bat-first win %: <b>${dec(r.bat_first_win_pct, 1)}</b>` } },
-    grid: { left: 8, right: 16, top: 30, bottom: 36, containLabel: true },
-    xAxis: { type: 'value', name: 'Avg 1st-innings score', nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: '#8e98b5' }, scale: true, ...axis(rem) },
-    yAxis: { type: 'value', name: 'Bat-first win %', nameTextStyle: { color: '#8e98b5', align: 'left' }, scale: true, ...axis(rem) },
-    series: [{ type: 'scatter', data: top.map((r) => ({ value: [r.avg_first_innings, r.bat_first_win_pct], r, symbolSize: Math.max(10, Math.sqrt(r.matches) * (scr.phone ? 4 : 5.5)),
-      itemStyle: { color: r.venue === v?.venue ? GOLD : r.country === 'India' ? CYAN + 'aa' : '#c084fcaa', borderColor: '#fff3', borderWidth: 1, shadowBlur: 12, shadowColor: r.venue === v?.venue ? GOLD : 'transparent' } })),
-      label: { show: !scr.phone, formatter: (x) => (x.data.r.matches >= 40 ? x.data.r.city : ''), position: 'top', color: '#cbd5e1', fontSize: rem * 0.65 },
-      markLine: { silent: true, symbol: 'none', lineStyle: { color: '#ffffff33', type: 'dashed' }, label: { color: '#8e98b5', formatter: '50%' }, data: [{ yAxis: 50 }] } }],
-  }
-  const bars = list.slice(0, scr.phone ? 10 : 15)
-  const barOpt = {
-    ...baseOption(rem), tooltip: { ...baseOption(rem).tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
-    grid: { left: 4, right: 30, top: 4, bottom: 4, containLabel: true },
-    xAxis: { type: 'value', show: false },
-    yAxis: { type: 'category', inverse: true, data: bars.map((r) => r.venue), ...axis(rem), axisLabel: { color: '#e8ecf8', fontSize: rem * 0.72, width: scr.phone ? 120 : 190, overflow: 'truncate' } },
-    series: [{ type: 'bar', name: 'Matches', barWidth: '62%', data: bars.map((r) => ({ value: r.matches, itemStyle: { borderRadius: [0, 6, 6, 0], color: r.venue === v?.venue ? gradBarH('#fff1bf', GOLD) : gradBarH(CYAN, '#38e1ff22') } })), label: { show: true, position: 'right', color: '#fff', fontSize: rem * 0.72 } }],
-  }
+  const all = useMemo(() => venueStats(filterMatches(M, filters), idx.venues), [M, filters, idx])
+  const list = all.filter((v) => country === 'all' || v.country === country)
+  const v = list.find((x) => x.i === sel) || list[0]
+  const T = idx.teams
+  const countries = [...new Set(all.map((x) => x.country))]
   return (
-    <div className="grid gap-4 sm:gap-5 3xl:gap-7">
-      <div className="flex flex-wrap items-center gap-2">
-        {['All', 'India', 'UAE', 'South Africa'].map((c) => <Chip key={c} active={country === c} onClick={() => { setCountry(c); setSel(null) }}>{c === 'All' ? `All venues (${venues.length})` : c}</Chip>)}
-      </div>
-      {v && (
-        <div className="grid gap-4 sm:gap-5 lg:grid-cols-5 3xl:gap-7">
-          <Card className="lg:col-span-2" glow={GOLD}>
-            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gold-400"><MapPin className="size-4" />{v.city}, {v.country}</div>
-            <h1 className="mt-2 font-display text-2xl font-extrabold text-white sm:text-3xl 3xl:text-5xl">{v.venue}</h1>
-            <p className="mt-1 text-sm text-slate-400">{v.first_season === v.last_season ? v.first_season : `${v.first_season}–${v.last_season}`}</p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <Kpi label="Matches" value={v.matches} />
-              <Kpi label="Avg 1st inns" value={v.avg_first_innings} decimals={1} accent={CYAN} />
-              <Kpi label="Bat-first win %" value={v.bat_first_win_pct} decimals={1} suffix="%" accent="#3ddc97" sub={`${v.bat_first_wins} bat-first · ${v.chase_wins} chasing`} />
-              <Kpi label="Sixes" value={v.sixes} accent="#ff9f43" />
-            </div>
-            <div className="mt-3 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-sm">
-              <span className="text-slate-400">Highest total</span>
-              <span className="flex items-center gap-2"><TeamBadge team={v.highest_team} teams={T} size="sm" /><b className="font-display text-lg text-white">{v.highest_total}</b><span className="text-xs text-slate-400">{v.highest_season}</span></span>
-            </div>
-            <div className="mt-2 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-sm">
-              <span className="text-slate-400">Toss jeet ke fielding</span><b className="text-white">{dec(v.toss_field_pct, 1)}%</b>
-            </div>
-          </Card>
-          <Card className="lg:col-span-3">
-            <Title icon={Scale} hint="Bubble size = matches. Click karke venue select karein. Gold = selected. Cyan = India, purple = overseas.">Batting-first vs Chasing</Title>
-            <Chart option={bubble} className="h-80 sm:h-96 3xl:h-[36rem]" label="Venue bubble chart" onEvents={{ click: (e) => e.data?.r && setSel(e.data.r.venue) }} />
-          </Card>
+    <div className="grid gap-12 pt-6 sm:gap-16 sm:pt-10">
+      <Section kicker="Grounds" title="Venue guide" insight={`${list.length} venues. Kis ground pe pehle batting karna better hai aur kahan chase? Card pe tap karke details dekho.`}>
+        <div className="grid gap-3">
+          <FilterBar meta={idx} filters={filters} extra={<Segmented size="sm" value={country} onChange={(c) => { setCountry(c); setSel(null) }} options={[{ value: 'all', label: 'All' }, ...countries.map((c) => ({ value: c, label: c }))]} />} />
         </div>
-      )}
-      <div className="grid gap-4 sm:gap-5 lg:grid-cols-5 3xl:gap-7">
-        <Card className="lg:col-span-2">
-          <Title icon={Building2} hint="Sabse zyada matches wale venues. Bar pe click karein.">Most Used Venues</Title>
-          <Chart option={barOpt} className="h-[26rem] sm:h-[30rem] 3xl:h-[44rem]" label="Matches per venue" onEvents={{ click: (e) => setSel(bars[e.dataIndex]?.venue) }} />
-        </Card>
-        <Card className="lg:col-span-3">
-          <Title icon={Flame} hint="Saare venues ki poori list">Venue Table</Title>
-          <div className="thin-scroll max-h-[30rem] overflow-auto 3xl:max-h-[44rem]">
-            <table className="w-full min-w-[34rem] text-sm 3xl:text-base">
-              <thead className="sticky top-0 bg-ink-900/95 backdrop-blur"><tr className="text-left text-[0.68rem] uppercase tracking-wider text-slate-400">
-                <th className="py-2 font-medium">Venue</th><th className="py-2 text-right font-medium">M</th><th className="py-2 text-right font-medium">Avg 1st</th><th className="py-2 text-right font-medium">Bat-1st W%</th><th className="py-2 text-right font-medium">Sixes</th></tr></thead>
-              <tbody>{list.map((r) => (
-                <tr key={r.venue} onClick={() => setSel(r.venue)} className={`cursor-pointer border-t border-white/[0.06] hover:bg-white/[0.03] ${r.venue === v?.venue ? 'bg-gold-500/10' : ''}`}>
-                  <td className="py-2 pr-2"><button className="text-left text-white">{r.venue}</button><span className="block text-xs text-slate-400">{r.city}</span></td>
-                  <td className="py-2 text-right tabular-nums">{r.matches}</td><td className="py-2 text-right tabular-nums">{dec(r.avg_first_innings, 1)}</td>
-                  <td className="py-2 text-right tabular-nums">{r.bat_first_win_pct === null ? '–' : dec(r.bat_first_win_pct, 1)}</td><td className="py-2 text-right tabular-nums">{num(r.sixes)}</td>
-                </tr>))}</tbody>
-            </table>
+      </Section>
+      {v && (
+        <motion.section key={v.i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="panel relative overflow-hidden p-6 sm:p-8">
+            <div className="label flex items-center gap-2 text-orange-ipl"><MapPin className="size-4" />{v.city}, {v.country}</div>
+            <h1 className="mt-2 font-display text-[2.6rem] font-extrabold uppercase leading-[0.92] text-white sm:text-[3.2rem]">{v.name}</h1>
+            <Pitch v={v} />
           </div>
-        </Card>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <Stat label="Matches" value={v.matches} />
+            <Stat label="Avg 1st innings" value={v.avgFirst} decimals={0} accent="#f8c548" sub="D/L aur no-result chhod ke" />
+            <Stat label="Sixes" value={v.sixes} accent="#5b8cff" sub={`${dec(v.sixes / v.matches, 1)} per match`} />
+            <Stat label="Highest total" value={v.hi ? `${v.hi[1]}/${v.hi[2]}` : '–'} accent="#2fbf71" sub={v.hi ? T[v.hi[0]].name : ''} />
+          </div>
+        </motion.section>
+      )}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4">
+        {list.map((x) => (
+          <button key={x.i} onClick={() => { setSel(x.i); scrollTo({ top: 0, behavior: 'smooth' }) }} className={`panel flex items-center gap-4 p-4 text-left transition-colors hover:border-white/25 ${x.i === v?.i ? '!border-orange-ipl/70 shadow-[0_0_30px_-12px_#ff7a1a]' : ''}`}>
+            <div className="digits grid size-14 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-[1.7rem] text-white">{x.matches}</div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-lg font-bold uppercase text-white">{x.name}</div>
+              <div className="text-xs text-slate-400">{x.city} · avg 1st inns {x.avgFirst ? dec(x.avgFirst, 0) : '–'}</div>
+              <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.06]"><div className="bg-gold" style={{ width: `${x.batFirstPct ?? 0}%` }} /><div className="bg-[#5b8cff]" style={{ width: `${x.batFirstPct === null ? 0 : 100 - x.batFirstPct}%` }} /></div>
+            </div>
+          </button>
+        ))}
       </div>
+      <p className="-mt-6 text-sm text-slate-400"><span className="mr-1 inline-block size-2.5 rounded-full bg-gold" /> batting first jeeta <span className="ml-3 mr-1 inline-block size-2.5 rounded-full bg-[#5b8cff]" /> chase karke jeeta</p>
+    </div>
+  )
+}
+
+/* Cricket pitch graphic: the strip is split by how matches were won */
+function Pitch({ v }) {
+  const bf = v.batFirstPct ?? 0
+  return (
+    <div className="mt-6">
+      <div className="relative mx-auto h-28 max-w-md overflow-hidden rounded-full bg-[radial-gradient(ellipse_at_center,#2aa35a,#0f4a2a)] p-4 shadow-inner">
+        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #ffffff10 0 22px, transparent 22px 44px)' }} />
+        <div className="relative mx-auto flex h-full w-[78%] overflow-hidden rounded-md shadow-lg">
+          <motion.div initial={{ width: 0 }} animate={{ width: `${bf}%` }} transition={{ duration: 0.9 }} className="flex items-center justify-center bg-gradient-to-r from-[#e6c58e] to-[#f8c548] font-display text-lg font-bold text-night-950">{bf >= 18 && `${dec(bf, 0)}%`}</motion.div>
+          <div className="flex flex-1 items-center justify-center bg-gradient-to-r from-[#7ea0ff] to-[#5b8cff] font-display text-lg font-bold text-night-950">{100 - bf >= 18 && `${dec(100 - bf, 0)}%`}</div>
+        </div>
+      </div>
+      <div className="mx-auto mt-3 flex max-w-md justify-between text-sm"><span className="text-gold">Bat first won {v.batFirstWins}</span><span className="text-[#8fb0ff]">Chasing won {v.chaseWins}</span></div>
+      <p className="mt-3 text-center text-[0.95rem] text-slate-300">{v.batFirstWins + v.chaseWins === 0 ? 'Is filter mein koi result wala match nahi hai.' : bf > 55 ? 'Yahan pehle batting karne wali team ka record better hai.' : bf < 45 ? 'Yahan chase karna zyada safal raha hai.' : 'Yahan dono tareekon se lagbhag barabar matches jeete gaye.'}</p>
     </div>
   )
 }

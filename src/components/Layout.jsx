@@ -1,77 +1,108 @@
-import { LayoutDashboard, UserRound, Shield, MapPin, Info, Trophy } from 'lucide-react'
+import { House, Users, Shield, MapPin, ShieldCheck, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { motion } from 'motion/react'
-import { go } from '../lib/hooks'
+import { navigate, setFilter } from '../lib/hooks'
+import { BallIcon } from './icons'
+import { Select } from './ui'
 
 export const NAV = [
-  { id: 'overview', label: 'Overview', short: 'Home', icon: LayoutDashboard },
-  { id: 'players', label: 'Player 360°', short: 'Players', icon: UserRound },
-  { id: 'teams', label: 'Teams', short: 'Teams', icon: Shield },
-  { id: 'venues', label: 'Venues', short: 'Venues', icon: MapPin },
-  { id: 'about', label: 'Data & Accuracy', short: 'Data', icon: Info },
+  { id: 'home', label: 'Home', icon: House },
+  { id: 'players', label: 'Players', icon: Users },
+  { id: 'teams', label: 'Teams', icon: Shield },
+  { id: 'venues', label: 'Venues', icon: MapPin },
+  { id: 'data', label: 'Accuracy', icon: ShieldCheck },
 ]
 
 function Logo() {
   return (
-    <a href="#/overview" className="flex items-center gap-3">
-      <span className="relative grid size-10 place-items-center rounded-xl bg-gradient-to-br from-gold-300 via-gold-500 to-gold-600 shadow-[0_8px_30px_-6px_#f5b700] 3xl:size-12">
-        <Trophy className="size-5 text-ink-950 3xl:size-6" />
+    <button onClick={() => navigate('home')} className="flex items-center gap-2.5 text-left" aria-label="IPL Analysis Dashboard home">
+      <span className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-[#ff5b5b] to-[#9e1018] text-[#fff3d6] shadow-[0_0_24px_-4px_#d4262f]"><BallIcon className="size-6" /></span>
+      <span className="leading-none">
+        <span className="block font-display text-[1.35rem] font-extrabold uppercase tracking-wide text-white">IPL Analysis</span>
+        <span className="block font-display text-[0.85rem] font-semibold uppercase tracking-[0.32em] text-orange-ipl">Dashboard</span>
       </span>
-      <span className="leading-tight">
-        <span className="block font-display text-lg font-bold tracking-wide text-white 3xl:text-xl">IPL <span className="gold-text">360°</span></span>
-        <span className="block text-[0.65rem] uppercase tracking-[0.2em] text-slate-400">3D Analytics · 2008–22</span>
-      </span>
-    </a>
+    </button>
   )
 }
 
-export default function Layout({ page, children }) {
+export function TopNav({ page }) {
   return (
-    <div className="bg-stadium min-h-dvh">
-      {/* Sidebar: laptop / desktop / TV */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/[0.06] bg-ink-950/60 p-5 backdrop-blur-xl lg:flex 3xl:w-80 3xl:p-7">
+    <header className="pt-safe sticky top-0 z-40 border-b border-white/[0.07] bg-night-950/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6 3xl:max-w-[1800px]">
         <Logo />
-        <nav className="mt-10 flex flex-col gap-1.5" aria-label="Main">
-          {NAV.map((n) => {
-            const active = page === n.id
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          {NAV.slice(0, 4).map((n) => {
+            const on = page === n.id || (page === 'player' && n.id === 'players') || (page === 'team' && n.id === 'teams')
             return (
-              <button key={n.id} onClick={() => go(n.id)} aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors 3xl:min-h-14 3xl:text-base ${active ? 'text-white' : 'text-slate-400 hover:bg-white/[0.04] hover:text-white'}`}>
-                {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-xl border border-gold-500/30 bg-gradient-to-r from-gold-500/20 to-transparent" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} />}
-                <n.icon className={`relative size-5 ${active ? 'text-gold-400' : ''}`} /><span className="relative">{n.label}</span>
+              <button key={n.id} onClick={() => navigate(n.id)} aria-current={on ? 'page' : undefined}
+                className={`relative flex h-16 items-center gap-2 px-4 text-[0.95rem] font-semibold transition-colors ${on ? 'text-white' : 'text-slate-400 hover:text-white'}`}>
+                <n.icon className="size-[1.1rem]" />{n.label}
+                {on && <motion.span layoutId="topnav" className="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-orange-ipl shadow-[0_0_14px_#ff7a1a]" />}
               </button>
             )
           })}
         </nav>
-        <div className="mt-auto rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] p-3 text-xs text-emerald-200/90">
-          <div className="font-semibold text-emerald-300">✓ 74/74 accuracy checks passed</div>
-          <div className="mt-1 text-emerald-100/60">Verified vs official IPL records</div>
-        </div>
-      </aside>
+        <button onClick={() => navigate('data')} className="hidden items-center gap-2 rounded-full border border-turf/30 bg-turf/10 px-3.5 py-1.5 text-sm font-medium text-emerald-200 hover:bg-turf/20 lg:flex">
+          <ShieldCheck className="size-4 text-turf" /> 100% verified data
+        </button>
+      </div>
+    </header>
+  )
+}
 
-      {/* Top bar: phone / tablet */}
-      <header className="pt-safe sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/75 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <Logo />
-      </header>
+export function BottomNav({ page }) {
+  return (
+    <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-night-950/90 backdrop-blur-xl lg:hidden">
+      <div className="mx-auto grid max-w-xl grid-cols-5">
+        {NAV.map((n) => {
+          const on = page === n.id || (page === 'player' && n.id === 'players') || (page === 'team' && n.id === 'teams')
+          return (
+            <button key={n.id} onClick={() => navigate(n.id)} aria-current={on ? 'page' : undefined}
+              className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold ${on ? 'text-orange-ipl' : 'text-slate-400'}`}>
+              {on && <motion.span layoutId="botnav" className="absolute top-0 h-[3px] w-10 rounded-b bg-orange-ipl shadow-[0_0_12px_#ff7a1a]" />}
+              <n.icon className="size-5" />{n.label}
+            </button>
+          )
+        })}
+      </div>
+    </nav>
+  )
+}
 
-      <main className="px-3 pb-28 pt-4 xs:px-4 sm:px-6 lg:ml-64 lg:px-8 lg:pb-12 lg:pt-8 3xl:ml-80 3xl:px-12">
-        <div className="mx-auto w-full max-w-[1600px] 3xl:max-w-[2400px]">{children}</div>
-      </main>
-
-      {/* Bottom nav: phone / tablet */}
-      <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-ink-950/85 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid max-w-xl grid-cols-5">
-          {NAV.map((n) => {
-            const active = page === n.id
-            return (
-              <button key={n.id} onClick={() => go(n.id)} aria-current={active ? 'page' : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.68rem] font-medium ${active ? 'text-gold-400' : 'text-slate-400'}`}>
-                {active && <motion.span layoutId="bnav" className="absolute top-0 h-0.5 w-10 rounded-full bg-gold-400 shadow-[0_0_12px_#f5b700]" />}
-                <n.icon className="size-5" />{n.short}
-              </button>
-            )
-          })}
-        </div>
-      </nav>
+/** Global filters (season + team) – shared by every page through the URL */
+export function FilterBar({ meta, filters, extra }) {
+  const active = filters.season !== 'all' || filters.team !== 'all'
+  const team = filters.team !== 'all' ? meta.teams[filters.team] : null
+  return (
+    <div className="panel flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center">
+      <div className="label hidden shrink-0 items-center gap-2 text-slate-400 lg:flex"><SlidersHorizontal className="size-4 text-orange-ipl" />Filters</div>
+      <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3 lg:max-w-xl">
+        <Select label="Season" value={filters.season} onChange={(v) => setFilter({ season: v })}>
+          <option value="all">All seasons</option>
+          {[...meta.seasons].reverse().map((s) => <option key={s} value={s}>IPL {s}</option>)}
+        </Select>
+        <Select label="Team" value={team ? team.code.toLowerCase() : 'all'} onChange={(v) => setFilter({ team: v })}>
+          <option value="all">All teams</option>
+          <optgroup label="Current franchises">{meta.teams.filter((t) => t.active).map((t) => <option key={t.code} value={t.code.toLowerCase()}>{t.name}</option>)}</optgroup>
+          <optgroup label="Former franchises">{meta.teams.filter((t) => !t.active).map((t) => <option key={t.code} value={t.code.toLowerCase()}>{t.name}</option>)}</optgroup>
+        </Select>
+      </div>
+      {extra}
+      {active && (
+        <button onClick={() => setFilter({ season: undefined, team: undefined })} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-medium text-slate-300 hover:border-orange-ipl/60 hover:text-white lg:ml-auto">
+          <RotateCcw className="size-4" /> Reset filters
+        </button>
+      )}
     </div>
+  )
+}
+
+export function Footer() {
+  return (
+    <footer className="mt-16 border-t border-white/[0.07]">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-2 px-4 py-8 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 3xl:max-w-[1800px]">
+        <span>IPL Analysis Dashboard · IPL 2008–2022 · 950 matches · 2,25,954 deliveries</span>
+        <button onClick={() => navigate('data')} className="flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200"><ShieldCheck className="size-4" /> 74/74 accuracy checks passed</button>
+      </div>
+    </footer>
   )
 }
