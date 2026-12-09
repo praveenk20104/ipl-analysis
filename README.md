@@ -19,23 +19,25 @@ npm run dev            # http://localhost:5173
 npm run dev -- --host  # same WiFi pe phone se kholne ke liye
 ```
 
-## 2. Player photos (har player ki photo)
-Jab tak kisi player ki photo nahi hai, uske liye **team kit mein illustrated portrait** dikhta hai, isliye koi card khaali nahi dikhta. Asli photos lagane ke do tareeke hain:
+## 2. Player photos (original photos)
+Jab tak photo nahi lagti, har player ka **team kit wala illustrated portrait** dikhta hai.
 
-**Option A: Photos folder (recommended)**
+### Original photos kahan se lein (legal tareeke)
+1. **Wikimedia Commons (free):** commons.wikimedia.org pe player ka naam search karo, jaise "Virat Kohli". Photo kholo, phir "Licensing" section check karo. CC BY, CC BY-SA ya Public Domain wali photo use kar sakte ho, bas photographer ka credit dena padta hai. Zyada tar bade IPL players ki photos yahan mil jaati hain.
+2. **Paid licence:** Getty Images, AP Images ya Shutterstock Editorial se photos ka licence kharido. Client ka dashboard commercial hai, isliye licence ki terms (editorial vs commercial use) zaroor padho.
+3. **Client se:** client ya franchise apni photos permission ke saath de sakte hain.
+4. ❌ **Mat lena:** iplt20.com, Google Images, news sites ya Instagram se bina permission download ki hui photos. Ye copyrighted hain.
+
+### Dashboard mein lagana
 ```bash
 pip install pillow
 python tools/add_photos.py "C:/path/to/photos"
 ```
-- File ka naam player ke naam pe rakho: `Virat Kohli.jpg`, `jasprit-bumrah.png`, `MS Dhoni.jpeg`. Script khud player match karta hai.
-- Photo apne aap square crop hogi (upar ka hissa, yaani chehra, rakha jata hai), 400×400 WebP mein convert hogi, aur `public/players/` mein save hogi.
-- Uske baad `npm run build` ya deploy karo. Photo har jagah dikhegi: cards, profile, leaderboards, compare.
+- File ka naam player ke naam pe rakho: `Virat Kohli.jpg`, `Jasprit Bumrah.png`. Script khud sahi player se match karta hai, photo ko 400×400 WebP mein badalta hai (chehra wala upar ka hissa rakh ke), aur `public/players/` mein save karta hai.
+- Script `public/players/photo-credits.csv` bhi bana deta hai. Usmein har photo ka credit bharo, jaise `v-kohli,Photo: Jane Doe / CC BY-SA 4.0`. Ye credit player profile ki photo pe chhote text mein dikhega.
+- Phir `npm run build` ya deploy karo. Photo har jagah dikhegi: cards, profile, leaderboards, Season Story aur compare.
 
-**Option B: Photo URLs**
-- `tools/photo-urls-template.csv` mein saare 653 players ke slug aur naam hain.
-- `url` column bharo, aur file ko `public/players/photo-urls.csv` naam se save karo.
-
-> ⚠️ Sirf wahi photos use karo jinke rights tumhare paas hain (licensed, ya Wikimedia Commons jaisi free-licence photos credit ke saath). IPL/BCCI/news sites ki photos copyrighted hoti hain.
+**Photo URLs ka option:** `tools/photo-urls-template.csv` mein saare 653 players hain. `url` column bharo aur file ko `public/players/photo-urls.csv` naam se save karo.
 
 ## 3. Deploy (Vercel, free)
 ```bash

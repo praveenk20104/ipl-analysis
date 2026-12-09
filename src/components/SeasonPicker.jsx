@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Check, X, ArrowRight, CalendarRange, CalendarCheck, Layers } from 'lucide-react'
 import { TrophyIcon } from './icons'
 import { seasonLabel } from '../lib/agg'
+import { useScreen } from '../lib/hooks'
 
 const PRESETS = [
   { label: 'Last 3 seasons', years: [2020, 2021, 2022] },
@@ -16,6 +17,7 @@ const PRESETS = [
  * Modes: all seasons / single season / multiple seasons (any combination).
  */
 export default function SeasonPicker({ open, intro, idx, current, onApply, onClose }) {
+  const { touch } = useScreen()
   const init = () => (!current?.length ? 'all' : current.length === 1 ? 'single' : 'multi')
   const [mode, setMode] = useState(init)
   const [sel, setSel] = useState(current?.length ? current : [])
@@ -79,9 +81,9 @@ export default function SeasonPicker({ open, intro, idx, current, onApply, onClo
                 const on = chosen.includes(y); const t = champ[y]
                 return (
                   <motion.button key={y} onClick={() => toggle(y)} aria-pressed={on}
-                    initial={{ rotateX: -80, opacity: 0, y: 20 }} animate={{ rotateX: on ? 0 : 0, opacity: 1, y: 0, z: on && mode !== 'all' ? 30 : 0 }}
-                    transition={{ delay: 0.15 + i * 0.03, type: 'spring', stiffness: 160, damping: 18 }}
-                    whileHover={{ rotateX: 8, rotateY: -8, z: 40 }} whileTap={{ scale: 0.96 }} style={{ transformStyle: 'preserve-3d' }}
+                    initial={{ rotateX: -80, opacity: 0, y: 20 }} animate={{ rotateX: 0, opacity: 1, y: 0, z: on && mode !== 'all' ? 30 : 0 }}
+                    transition={{ delay: 0.05 + i * 0.018, type: 'spring', stiffness: 260, damping: 22 }}
+                    whileHover={touch ? undefined : { rotateX: 8, rotateY: -8, z: 40 }} style={{ transformStyle: 'preserve-3d' }}
                     className={`relative flex aspect-[4/3] flex-col items-center justify-center overflow-hidden rounded-2xl border text-center transition-colors sm:aspect-[5/4] ${on ? 'border-gold/80' : 'border-white/10 opacity-70 hover:opacity-100'}`}>
                     <span className="absolute inset-0" style={{ background: on ? `linear-gradient(160deg, ${t.c1}, #0b1b55 80%)` : 'linear-gradient(160deg, #13277a, #06103a)' }} />
                     <span className="absolute inset-0 opacity-15" style={{ backgroundImage: 'repeating-linear-gradient(115deg, #fff 0 2px, transparent 2px 14px)' }} />

@@ -59,3 +59,7 @@ select { appearance: none; -webkit-appearance: none; }
 .drum::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgb(0 0 0 / 0.55); box-shadow: 0 1px 0 rgb(255 255 255 / 0.06); }
 .drum-sep { display: inline-block; width: 0.24em; text-align: center; vertical-align: top; line-height: 1em; }
 @media (prefers-reduced-motion: reduce) { .drum-inner { transition: none; } }
+
+/* Dark native UI everywhere (scrollbars, any remaining form controls) – fixes white-on-white on Windows */
+html { color-scheme: dark; }
+option, optgroup { background-color: #0a1440; color: #eef2ff; }

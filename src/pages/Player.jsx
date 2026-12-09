@@ -91,7 +91,7 @@ function FlipCard({ p, team, photos, career, idx }) {
       <motion.div animate={{ rotateY: flip ? 180 : 0 }} transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1] }} style={{ transformStyle: 'preserve-3d' }} className="relative aspect-[3/4]">
         <div className="absolute inset-0 overflow-hidden rounded-3xl border border-white/15 shadow-[0_40px_80px_-30px_#000]" style={{ backfaceVisibility: 'hidden', background: `linear-gradient(165deg, ${team.c1}, #06103a 80%)` }}>
           <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'repeating-linear-gradient(115deg, #fff 0 2px, transparent 2px 16px)' }} />
-          <PlayerPhoto p={p} team={team} photos={photos} className="absolute inset-x-0 bottom-0 mx-auto h-[80%] w-auto aspect-square" rounded="rounded-none" />
+          <PlayerPhoto p={p} team={team} photos={photos} className="absolute inset-x-0 bottom-0 mx-auto h-[80%] w-auto aspect-square" rounded="rounded-none" showCredit />
           <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-night-950 via-night-950/70 to-transparent" />
           <div className="absolute left-4 top-4"><TeamChip team={team} size="lg" /></div>
           <div className="absolute right-4 top-4 grid size-11 place-items-center rounded-full bg-night-950/60 text-orange-ipl backdrop-blur"><RoleIcon role={p.r} className="size-6" /></div>

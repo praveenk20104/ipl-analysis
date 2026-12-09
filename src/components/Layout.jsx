@@ -2,7 +2,7 @@ import { House, Users, Shield, MapPin, RotateCcw, SlidersHorizontal, CalendarRan
 import { motion } from 'motion/react'
 import { navigate, setFilter } from '../lib/hooks'
 import { BallIcon } from './icons'
-import { Select } from './ui'
+import { Dropdown } from './ui'
 import { seasonLabel } from '../lib/agg'
 
 export const NAV = [
@@ -85,11 +85,10 @@ export function FilterBar({ meta, filters, extra, onOpenSeasons }) {
       <div className="label hidden shrink-0 items-center gap-2 text-slate-400 lg:flex"><SlidersHorizontal className="size-4 text-orange-ipl" />Filters</div>
       <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3 lg:max-w-xl">
         <SeasonButton meta={meta} seasons={filters.seasons} onOpen={onOpenSeasons} />
-        <Select label="Team" value={team ? team.code.toLowerCase() : 'all'} onChange={(v) => setFilter({ team: v })}>
-          <option value="all">All teams</option>
-          <optgroup label="Current franchises">{meta.teams.filter((t) => t.active).map((t) => <option key={t.code} value={t.code.toLowerCase()}>{t.name}</option>)}</optgroup>
-          <optgroup label="Former franchises">{meta.teams.filter((t) => !t.active).map((t) => <option key={t.code} value={t.code.toLowerCase()}>{t.name}</option>)}</optgroup>
-        </Select>
+        <Dropdown label="Team" icon={Shield} value={team ? team.code.toLowerCase() : 'all'} onChange={(v) => setFilter({ team: v })}
+          options={[{ value: 'all', label: 'All teams' },
+            ...meta.teams.filter((t) => t.active).map((t) => ({ value: t.code.toLowerCase(), label: t.name, swatch: t.c1, group: 'Current franchises' })),
+            ...meta.teams.filter((t) => !t.active).map((t) => ({ value: t.code.toLowerCase(), label: t.name, swatch: t.c1, group: 'Former franchises' }))]} />
       </div>
       {extra}
       {active && (

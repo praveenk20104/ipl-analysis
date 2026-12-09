@@ -5,7 +5,7 @@ import { setFilter } from '../lib/hooks'
 import { aggregatePlayers, seasonLabel } from '../lib/agg'
 import { num, dec } from '../lib/format'
 import { FilterBar } from '../components/Layout'
-import { Section, Segmented, Select } from '../components/ui'
+import { Section, Segmented, Dropdown } from '../components/ui'
 import { BatIcon, BallIcon, GlovesIcon, AllRoundIcon } from '../components/icons'
 import PlayerCard from '../components/PlayerCard'
 
@@ -53,13 +53,12 @@ export default function Players() {
           <div className="panel grid gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_auto_16rem] lg:items-center">
             <label className="flex min-h-12 items-center gap-2 rounded-xl border border-white/10 bg-night-950/70 px-3.5 focus-within:border-orange-ipl">
               <Search className="size-5 text-orange-ipl" />
-              <input value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE) }} placeholder="Search a player… (Kohli, Bumrah, Dhoni)" className="h-12 w-full bg-transparent text-[16px] text-white placeholder:text-slate-500 focus:outline-none" />
+              <input value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE) }} placeholder="Search players…" className="h-12 w-full bg-transparent text-[16px] text-white placeholder:text-slate-500 focus:outline-none" />
               {q && <button onClick={() => setQ('')} aria-label="Clear search" className="grid size-9 place-items-center text-slate-400 hover:text-white"><X className="size-4" /></button>}
             </label>
             <Segmented options={ROLES} value={role} onChange={(v) => { setRole(v); setShown(PAGE) }} size="sm" />
-            <Select label="Sort by" value={sort} onChange={(v) => { setFilter({ sort: v }); setShown(PAGE) }}>
-              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}
-            </Select>
+            <Dropdown label="Sort by" value={sort} onChange={(v) => { setFilter({ sort: v }); setShown(PAGE) }}
+              options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v[0] }))} />
           </div>
           {QUAL[sort] && <p className="text-sm text-slate-400">{label}: qualified players only ({QUAL[sort](filters.seasons.length || 15)}).</p>}
         </div>

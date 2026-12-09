@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { animate, motion } from 'motion/react'
-import { ChevronDown } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { animate, motion, AnimatePresence } from 'motion/react'
+import { ChevronDown, Check } from 'lucide-react'
 import { num } from '../lib/format'
 import { useInView } from '../lib/hooks'
 
@@ -62,13 +62,81 @@ export function Segmented({ options, value, onChange, size = 'md' }) {
   )
 }
 
-export function Select({ label, value, onChange, children, className = '' }) {
+/**
+ * Dark, fully custom dropdown (replaces the native <select>, whose option list
+ * renders white-on-white on some Windows browsers). Keyboard accessible:
+ * Enter/Space/↓ opens, ↑/↓ move, Enter selects, Esc closes, typing jumps to an item.
+ * options: [{ value, label, group?, swatch? }]
+ */
+export function Dropdown({ label, value, onChange, options, className = '', icon: Icon }) {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const wrap = useRef(null), list = useRef(null), btn = useRef(null), typed = useRef({ s: '', t: 0 })
+  const id = useId()
+  const cur = options.find((o) => String(o.value) === String(value)) || options[0]
+  useEffect(() => {
+    if (!open) return
+    const f = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', f); return () => document.removeEventListener('pointerdown', f)
+  }, [open])
+  useEffect(() => {
+    if (!open || !list.current) return
+    const el = list.current.querySelector(`[data-i="${active}"]`)
+    if (el) { const L = list.current; if (el.offsetTop < L.scrollTop) L.scrollTop = el.offsetTop - 8; else if (el.offsetTop + el.offsetHeight > L.scrollTop + L.clientHeight) L.scrollTop = el.offsetTop + el.offsetHeight - L.clientHeight + 8 }
+  }, [active, open])
+  const openList = () => { setActive(Math.max(0, options.indexOf(cur))); setOpen(true) }
+  const pick = (o) => { onChange(o.value); setOpen(false); btn.current?.focus() }
+  const onKey = (e) => {
+    if (!open) { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); openList() } return }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, options.length - 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
+    else if (e.key === 'Home') { e.preventDefault(); setActive(0) }
+    else if (e.key === 'End') { e.preventDefault(); setActive(options.length - 1) }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(options[active]) }
+    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false) }
+    else if (e.key === 'Tab') setOpen(false)
+    else if (e.key.length === 1) {
+      const now = Date.now(); typed.current.s = (now - typed.current.t > 700 ? '' : typed.current.s) + e.key.toLowerCase(); typed.current.t = now
+      const k = options.findIndex((o) => o.label.toLowerCase().startsWith(typed.current.s)); if (k >= 0) setActive(k)
+    }
+  }
+  let lastGroup = null
   return (
-    <label className={`group relative flex min-h-12 min-w-0 cursor-pointer flex-col justify-center rounded-xl border border-white/10 bg-night-950/70 pl-3.5 pr-9 transition-colors hover:border-orange-ipl/60 focus-within:border-orange-ipl ${className}`}>
-      <span className="label text-[0.62rem] text-slate-400">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full cursor-pointer truncate bg-transparent pb-0.5 text-[16px] font-semibold text-white focus:outline-none sm:text-[0.95rem]">{children}</select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-orange-ipl" />
-    </label>
+    <div ref={wrap} className={`relative min-w-0 ${className}`}>
+      <button ref={btn} type="button" onClick={() => (open ? setOpen(false) : openList())} onKeyDown={onKey}
+        aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-activedescendant={open ? `${id}-${active}` : undefined}
+        className={`flex min-h-12 w-full min-w-0 flex-col justify-center rounded-xl border bg-night-950/70 pl-3.5 pr-9 text-left transition-colors ${open ? 'border-orange-ipl' : 'border-white/10 hover:border-orange-ipl/60'}`}>
+        <span className="label flex items-center gap-1.5 text-[0.62rem] text-slate-400">{Icon && <Icon className="size-3 text-orange-ipl" />}{label}</span>
+        <span className="flex min-w-0 items-center gap-2 pb-0.5 text-[16px] font-semibold text-white sm:text-[0.95rem]">
+          {cur?.swatch && <span className="size-2.5 shrink-0 rounded-full" style={{ background: cur.swatch }} />}<span className="truncate">{cur?.label}</span>
+        </span>
+        <ChevronDown className={`pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-orange-ipl transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul ref={list} id={id} role="listbox" aria-label={label} tabIndex={-1}
+            initial={{ opacity: 0, y: -6, rotateX: -12 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}
+            style={{ transformOrigin: 'top', transformPerspective: 800 }}
+            className="thin-scroll absolute left-0 z-50 mt-2 max-h-[min(22rem,60vh)] w-full min-w-[15rem] overflow-y-auto rounded-2xl border border-white/12 bg-night-900 p-1.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] ring-1 ring-black/40">
+            {options.map((o, i) => {
+              const head = o.group && o.group !== lastGroup ? (lastGroup = o.group) : null
+              const sel = String(o.value) === String(value)
+              return (
+                <li key={String(o.value)} role="presentation">
+                  {head && <div className="label px-3 pb-1 pt-3 text-[0.62rem] text-slate-500">{head}</div>}
+                  <div id={`${id}-${i}`} data-i={i} role="option" aria-selected={sel} onPointerEnter={() => setActive(i)} onClick={() => pick(o)}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[0.95rem] ${i === active ? 'bg-orange-ipl/15 text-white' : 'text-slate-200'} ${sel ? 'font-semibold' : ''}`}>
+                    {o.swatch && <span className="size-3 shrink-0 rounded-full ring-2 ring-white/10" style={{ background: o.swatch }} />}
+                    <span className="flex-1 truncate">{o.label}</span>
+                    {sel && <Check className="size-4 shrink-0 text-orange-ipl" />}
+                  </div>
+                </li>
+              )
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 
