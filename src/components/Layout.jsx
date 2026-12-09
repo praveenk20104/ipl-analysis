@@ -1,15 +1,15 @@
-import { House, Users, Shield, MapPin, ShieldCheck, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { House, Users, Shield, MapPin, RotateCcw, SlidersHorizontal, CalendarRange, ChevronDown } from 'lucide-react'
 import { motion } from 'motion/react'
 import { navigate, setFilter } from '../lib/hooks'
 import { BallIcon } from './icons'
 import { Select } from './ui'
+import { seasonLabel } from '../lib/agg'
 
 export const NAV = [
   { id: 'home', label: 'Home', icon: House },
   { id: 'players', label: 'Players', icon: Users },
   { id: 'teams', label: 'Teams', icon: Shield },
   { id: 'venues', label: 'Venues', icon: MapPin },
-  { id: 'data', label: 'Accuracy', icon: ShieldCheck },
 ]
 
 function Logo() {
@@ -30,7 +30,7 @@ export function TopNav({ page }) {
       <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6 3xl:max-w-[1800px]">
         <Logo />
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-          {NAV.slice(0, 4).map((n) => {
+          {NAV.map((n) => {
             const on = page === n.id || (page === 'player' && n.id === 'players') || (page === 'team' && n.id === 'teams')
             return (
               <button key={n.id} onClick={() => navigate(n.id)} aria-current={on ? 'page' : undefined}
@@ -41,9 +41,7 @@ export function TopNav({ page }) {
             )
           })}
         </nav>
-        <button onClick={() => navigate('data')} className="hidden items-center gap-2 rounded-full border border-turf/30 bg-turf/10 px-3.5 py-1.5 text-sm font-medium text-emerald-200 hover:bg-turf/20 lg:flex">
-          <ShieldCheck className="size-4 text-turf" /> 100% verified data
-        </button>
+        <span className="hidden w-40 lg:block" />
       </div>
     </header>
   )
@@ -52,7 +50,7 @@ export function TopNav({ page }) {
 export function BottomNav({ page }) {
   return (
     <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-night-950/90 backdrop-blur-xl lg:hidden">
-      <div className="mx-auto grid max-w-xl grid-cols-5">
+      <div className="mx-auto grid max-w-xl grid-cols-4">
         {NAV.map((n) => {
           const on = page === n.id || (page === 'player' && n.id === 'players') || (page === 'team' && n.id === 'teams')
           return (
@@ -68,18 +66,25 @@ export function BottomNav({ page }) {
   )
 }
 
-/** Global filters (season + team) – shared by every page through the URL */
-export function FilterBar({ meta, filters, extra }) {
-  const active = filters.season !== 'all' || filters.team !== 'all'
+/** Global filters (seasons + team) – shared by every page through the URL */
+export function SeasonButton({ meta, seasons, onOpen, className = '' }) {
+  return (
+    <button onClick={onOpen} className={`group relative flex min-h-12 min-w-0 flex-col justify-center rounded-xl border border-white/10 bg-night-950/70 pl-3.5 pr-9 text-left transition-colors hover:border-orange-ipl/60 ${className}`}>
+      <span className="label flex items-center gap-1.5 text-[0.62rem] text-slate-400"><CalendarRange className="size-3 text-orange-ipl" />Seasons</span>
+      <span className="truncate pb-0.5 text-[16px] font-semibold text-white sm:text-[0.95rem]">{seasonLabel(seasons, { short: true })}</span>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-orange-ipl" />
+    </button>
+  )
+}
+
+export function FilterBar({ meta, filters, extra, onOpenSeasons }) {
+  const active = filters.seasons.length > 0 || filters.team !== 'all'
   const team = filters.team !== 'all' ? meta.teams[filters.team] : null
   return (
     <div className="panel flex flex-col gap-3 p-3 sm:p-4 lg:flex-row lg:items-center">
       <div className="label hidden shrink-0 items-center gap-2 text-slate-400 lg:flex"><SlidersHorizontal className="size-4 text-orange-ipl" />Filters</div>
       <div className="grid flex-1 grid-cols-2 gap-2 sm:gap-3 lg:max-w-xl">
-        <Select label="Season" value={filters.season} onChange={(v) => setFilter({ season: v })}>
-          <option value="all">All seasons</option>
-          {[...meta.seasons].reverse().map((s) => <option key={s} value={s}>IPL {s}</option>)}
-        </Select>
+        <SeasonButton meta={meta} seasons={filters.seasons} onOpen={onOpenSeasons} />
         <Select label="Team" value={team ? team.code.toLowerCase() : 'all'} onChange={(v) => setFilter({ team: v })}>
           <option value="all">All teams</option>
           <optgroup label="Current franchises">{meta.teams.filter((t) => t.active).map((t) => <option key={t.code} value={t.code.toLowerCase()}>{t.name}</option>)}</optgroup>
@@ -88,7 +93,7 @@ export function FilterBar({ meta, filters, extra }) {
       </div>
       {extra}
       {active && (
-        <button onClick={() => setFilter({ season: undefined, team: undefined })} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-medium text-slate-300 hover:border-orange-ipl/60 hover:text-white lg:ml-auto">
+        <button onClick={() => setFilter({ seasons: undefined, season: undefined, team: undefined })} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-medium text-slate-300 hover:border-orange-ipl/60 hover:text-white lg:ml-auto">
           <RotateCcw className="size-4" /> Reset filters
         </button>
       )}
@@ -101,7 +106,7 @@ export function Footer() {
     <footer className="mt-16 border-t border-white/[0.07]">
       <div className="mx-auto flex max-w-[1320px] flex-col gap-2 px-4 py-8 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 3xl:max-w-[1800px]">
         <span>IPL Analysis Dashboard · IPL 2008–2022 · 950 matches · 2,25,954 deliveries</span>
-        <button onClick={() => navigate('data')} className="flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200"><ShieldCheck className="size-4" /> 74/74 accuracy checks passed</button>
+        <span>Ball-by-ball data · Super overs excluded from player stats</span>
       </div>
     </footer>
   )

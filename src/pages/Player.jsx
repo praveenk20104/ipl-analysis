@@ -4,7 +4,7 @@ import { ArrowLeft, RefreshCw, Lightbulb, Search, X, Award } from 'lucide-react'
 import { useApp } from '../App'
 import { useData } from '../lib/data'
 import { useRem, useScreen, navigate } from '../lib/hooks'
-import { playerDetail, aggregatePlayers } from '../lib/agg'
+import { playerDetail, aggregatePlayers, seasonLabel } from '../lib/agg'
 import { base, ax, vgrad, ORANGE, GOLD } from '../lib/theme'
 import { num, dec, overs } from '../lib/format'
 import { FilterBar } from '../components/Layout'
@@ -17,27 +17,27 @@ const DIS_C = { caught: '#5b8cff', bowled: '#ff4d5a', lbw: '#f8c548', 'run out':
 const PH = ['Powerplay', 'Middle', 'Death']
 
 export default function Player() {
-  const { idx, rows, filters, photos, route } = useApp()
+  const { idx, rows, filters, photos, route, openPicker } = useApp()
   const { data } = useData('players')
   const rem = useRem(); const scr = useScreen()
   const p = idx.bySlug[route.id] || idx.bySlug['v-kohli']
   const T = idx.teams
   const det = useMemo(() => playerDetail(rows, idx, p.i, filters), [rows, idx, p, filters])
-  const career = useMemo(() => playerDetail(rows, idx, p.i, { season: 'all', team: 'all' }).agg, [rows, idx, p])
+  const career = useMemo(() => playerDetail(rows, idx, p.i, { seasons: [], team: 'all' }).agg, [rows, idx, p])
   const extra = data?.[0]?.find((x) => x.s === p.s)
   const a = det.agg
   const canBat = career.inn > 0, canBowl = career.binn > 0
   const [tabSel, setTab] = useState(null)
   const tab = tabSel || (p.r === 'Bowler' && canBowl ? 'bowl' : canBat ? 'bat' : 'bowl')
   const team = filters.team !== 'all' ? T[filters.team] : T[p.t]
-  const ctx = `${filters.season === 'all' ? 'All seasons' : `IPL ${filters.season}`} · ${filters.team !== 'all' ? `for ${T[filters.team].name}` : 'all teams'}`
+  const ctx = `${seasonLabel(filters.seasons)} · ${filters.team !== 'all' ? `for ${T[filters.team].name}` : 'all teams'}`
   const none = a.inn === 0 && a.binn === 0
 
   return (
     <div className="grid gap-10 pt-6 sm:gap-14 sm:pt-8">
       <div className="grid gap-4">
         <button onClick={() => navigate('players')} className="flex w-fit items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white"><ArrowLeft className="size-4" /> All players</button>
-        <FilterBar meta={idx} filters={filters} />
+        <FilterBar meta={idx} filters={filters} onOpenSeasons={openPicker} />
       </div>
 
       <section className="grid items-stretch gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] 3xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
@@ -54,7 +54,7 @@ export default function Player() {
             <div className="mt-3 flex flex-wrap gap-1.5">{p.ts.map((t) => <button key={t} onClick={() => navigate('team', T[t].code.toLowerCase())}><TeamChip team={T[t]} /></button>)}</div>
           </div>
           <div className="text-sm text-slate-400">Showing <b className="text-white">{ctx}</b></div>
-          {none ? <div className="panel p-6 text-slate-300">Is filter mein {p.n} ne nahi khela. Filter badal ke dekho.</div> : (
+          {none ? <div className="panel p-6 text-slate-300">{p.n} did not play in this selection. Try different seasons or another team.</div> : (
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               {tab === 'bowl' ? <>
                 <Stat label="Wickets" value={a.wk} icon={BallIcon} accent="#a855f7" sub={`${a.binn} innings`} />
@@ -126,9 +126,9 @@ function BatView({ p, a, det, extra, filters, team, T, rem, scr }) {
   const phSR = ph.map(([r, b]) => (b ? (r / b) * 100 : 0))
   const fav = extra?.bvs?.[0]
   const tips = [
-    bestSeason && `Best season ${bestSeason[0]}: ${num(bestSeason[1].runs)} runs @ SR ${dec(bestSeason[1].sr, 1)}${filters.team !== 'all' ? ` (${T[filters.team].code} ke liye)` : ''}.`,
-    extra && `Career strike rate powerplay mein ${dec(phSR[0], 0)}, middle overs mein ${dec(phSR[1], 0)} aur death overs mein ${dec(phSR[2], 0)}.`,
-    fav && `Sabse zyada runs ${fav[0]} ke against: ${num(fav[1])} runs (${fav[2]} balls).`,
+    bestSeason && `Best season ${bestSeason[0]}: ${num(bestSeason[1].runs)} runs @ SR ${dec(bestSeason[1].sr, 1)}${filters.team !== 'all' ? ` (for ${T[filters.team].code})` : ''}.`,
+    extra && `Career strike rate: ${dec(phSR[0], 0)} in the powerplay, ${dec(phSR[1], 0)} in the middle overs and ${dec(phSR[2], 0)} at the death.`,
+    fav && `Most runs against ${fav[0]}: ${num(fav[1])} runs off ${num(fav[2])} balls.`,
   ].filter(Boolean)
   const opt = {
     ...base(rem), tooltip: { ...base(rem).tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
@@ -137,14 +137,14 @@ function BatView({ p, a, det, extra, filters, team, T, rem, scr }) {
     xAxis: { type: 'category', data: ss.map(([s]) => s), ...ax(rem) },
     yAxis: [{ type: 'value', ...ax(rem), min: 0 }, { type: 'value', ...ax(rem), splitLine: { show: false }, min: 0 }],
     series: [
-      { name: 'Runs', type: 'bar', barMaxWidth: 38, data: ss.map(([s, x]) => ({ value: x.runs, itemStyle: { borderRadius: [8, 8, 0, 0], color: s === filters.season ? vgrad('#fff1c9', GOLD) : vgrad(team.c1, team.c1 + '22') } })), label: { show: !scr.phone, position: 'top', color: '#cfd8f3', fontSize: rem * 0.68 } },
+      { name: 'Runs', type: 'bar', barMaxWidth: 38, data: ss.map(([s, x]) => ({ value: x.runs, itemStyle: { borderRadius: [8, 8, 0, 0], color: filters.seasons.includes(s) ? vgrad('#fff1c9', GOLD) : vgrad(team.c1, team.c1 + '22') } })), label: { show: !scr.phone, position: 'top', color: '#cfd8f3', fontSize: rem * 0.68 } },
       { name: 'Strike rate', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 8, data: ss.map(([, x]) => +dec(x.sr, 1)), lineStyle: { color: ORANGE, width: 3 }, itemStyle: { color: ORANGE } },
     ],
   }
   return (
     <div className="grid gap-10 sm:gap-14">
       <Tips tips={tips} />
-      <Section kicker="Season by season" title="Runs every season" insight={`Bars = runs, line = strike rate${filters.team !== 'all' ? ` (sirf ${T[filters.team].name})` : ''}.`}>
+      <Section kicker="Season by season" title="Runs every season" insight={`Bars show runs, the line shows strike rate${filters.team !== 'all' ? ` (for ${T[filters.team].name} only)` : ''}. Your selected seasons are in gold.`}>
         <div className="panel p-4 sm:p-6"><Chart option={opt} className="h-72 sm:h-80 3xl:h-[30rem]" label="Runs by season" /></div>
       </Section>
       {extra && <CareerSplits title="How he scores" phaseVals={phSR} phaseLabel="Strike rate" dis={extra.dis} disTitle="How he gets out" rem={rem} good="high" />}
@@ -161,8 +161,8 @@ function BowlView({ p, a, det, extra, filters, team, T, rem, scr }) {
   const fav = extra?.wvs?.find((r) => r[1] > 0)
   const tips = [
     bestSeason && `Best season ${bestSeason[0]}: ${bestSeason[1].wk} wickets @ economy ${dec(bestSeason[1].eco)}.`,
-    extra && `Career economy powerplay mein ${dec(phEco[0])}, middle overs mein ${dec(phEco[1])} aur death overs mein ${dec(phEco[2])}. Sabse zyada wickets ${PH[ph.map((x) => x[2]).indexOf(Math.max(...ph.map((x) => x[2])))].toLowerCase()} mein.`,
-    fav && `Sabse zyada wickets ${fav[0]} ke against: ${fav[1]}.`,
+    extra && `Career economy: ${dec(phEco[0])} in the powerplay, ${dec(phEco[1])} in the middle overs and ${dec(phEco[2])} at the death. Most wickets come in the ${PH[ph.map((x) => x[2]).indexOf(Math.max(...ph.map((x) => x[2])))].toLowerCase()} phase.`,
+    fav && `Most wickets against ${fav[0]}: ${fav[1]}.`,
   ].filter(Boolean)
   const opt = {
     ...base(rem), tooltip: { ...base(rem).tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
@@ -171,14 +171,14 @@ function BowlView({ p, a, det, extra, filters, team, T, rem, scr }) {
     xAxis: { type: 'category', data: ss.map(([s]) => s), ...ax(rem) },
     yAxis: [{ type: 'value', ...ax(rem), min: 0, minInterval: 1 }, { type: 'value', ...ax(rem), splitLine: { show: false }, min: 0 }],
     series: [
-      { name: 'Wickets', type: 'bar', barMaxWidth: 38, data: ss.map(([s, x]) => ({ value: x.wk, itemStyle: { borderRadius: [8, 8, 0, 0], color: s === filters.season ? vgrad('#fff1c9', GOLD) : vgrad('#a855f7', '#a855f722') } })), label: { show: !scr.phone, position: 'top', color: '#cfd8f3', fontSize: rem * 0.68 } },
+      { name: 'Wickets', type: 'bar', barMaxWidth: 38, data: ss.map(([s, x]) => ({ value: x.wk, itemStyle: { borderRadius: [8, 8, 0, 0], color: filters.seasons.includes(s) ? vgrad('#fff1c9', GOLD) : vgrad('#a855f7', '#a855f722') } })), label: { show: !scr.phone, position: 'top', color: '#cfd8f3', fontSize: rem * 0.68 } },
       { name: 'Economy', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 8, data: ss.map(([, x]) => +dec(x.eco)), lineStyle: { color: ORANGE, width: 3 }, itemStyle: { color: ORANGE } },
     ],
   }
   return (
     <div className="grid gap-10 sm:gap-14">
       <Tips tips={tips} />
-      <Section kicker="Season by season" title="Wickets every season" insight={`Bars = wickets, line = economy${filters.team !== 'all' ? ` (sirf ${T[filters.team].name})` : ''}.`}>
+      <Section kicker="Season by season" title="Wickets every season" insight={`Bars show wickets, the line shows economy${filters.team !== 'all' ? ` (for ${T[filters.team].name} only)` : ''}. Your selected seasons are in gold.`}>
         <div className="panel p-4 sm:p-6"><Chart option={opt} className="h-72 sm:h-80 3xl:h-[30rem]" label="Wickets by season" /></div>
       </Section>
       {extra && <CareerSplits title="Where he bowls" phaseVals={phEco} phaseLabel="Economy" dis={extra.wk} disTitle="How he takes wickets" rem={rem} good="low" />}
@@ -211,10 +211,10 @@ function CareerSplits({ title, phaseVals, phaseLabel, dis, disTitle, rem, good }
     series: [{ type: 'pie', radius: ['52%', '78%'], center: ['32%', '50%'], padAngle: 2, itemStyle: { borderRadius: 6 }, label: { show: false }, data: entries.map(([k, v]) => ({ name: k, value: v, itemStyle: { color: DIS_C[k] || '#94a3b8' } })) }],
   }
   return (
-    <Section kicker="Career · all teams" title={title} insight={good === 'high' ? 'Innings ke teen phases mein strike rate (zyada = better), aur dismissal ka tareeka.' : 'Innings ke teen phases mein economy (kam = better), aur wicket ka tareeka.'}>
+    <Section kicker="Career · all teams" title={title} insight={good === 'high' ? 'Strike rate in each phase of the innings (higher is better), and how he gets out.' : 'Economy in each phase of the innings (lower is better), and how he takes wickets.'}>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="panel p-4 sm:p-6"><h3 className="mb-2 font-display text-lg font-bold uppercase text-white">{phaseLabel} by phase</h3><Chart option={phaseOpt} className="h-64 sm:h-72 3xl:h-96" label={`${phaseLabel} by phase`} /></div>
-        <div className="panel p-4 sm:p-6"><h3 className="mb-2 font-display text-lg font-bold uppercase text-white">{disTitle}</h3>{entries.length ? <Chart option={disOpt} className="h-64 sm:h-72 3xl:h-96" label={disTitle} /> : <p className="py-16 text-center text-slate-400">Data nahi hai</p>}</div>
+        <div className="panel p-4 sm:p-6"><h3 className="mb-2 font-display text-lg font-bold uppercase text-white">{disTitle}</h3>{entries.length ? <Chart option={disOpt} className="h-64 sm:h-72 3xl:h-96" label={disTitle} /> : <p className="py-16 text-center text-slate-400">No data</p>}</div>
       </div>
     </Section>
   )
@@ -233,12 +233,12 @@ function Compare({ p, idx, rows, filters, photos }) {
     ['Wickets', (x) => x.wk, 0], ['Economy', (x) => x.eco, 2, true], ['Best bowling', (x) => x.best, 's'], ['Catches', (x) => x.ct, 0]]
   const T = idx.teams
   return (
-    <Section kicker="Head to head" title="Compare players" insight="Koi bhi doosra player chuno. Dono ke numbers same filter ke hisaab se aate hain, aur jo aage hai wo highlight hota hai.">
+    <Section kicker="Head to head" title="Compare players" insight="Pick any other player. Both are measured on the same seasons and team filter, and the better number is highlighted.">
       <div className="panel p-4 sm:p-6">
         <div className="relative mx-auto max-w-xl">
           <label className="flex min-h-12 items-center gap-2 rounded-xl border border-white/10 bg-night-950/70 px-3.5 focus-within:border-orange-ipl">
             <Search className="size-5 text-orange-ipl" />
-            <input value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }} placeholder={`${p.n} ko kisse compare karein?`} className="h-12 w-full bg-transparent text-[16px] text-white placeholder:text-slate-500 focus:outline-none" />
+            <input value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }} placeholder={`Compare ${p.n} with…`} className="h-12 w-full bg-transparent text-[16px] text-white placeholder:text-slate-500 focus:outline-none" />
             {(q || other) && <button onClick={() => { setQ(''); setOther(null) }} aria-label="Clear" className="grid size-9 place-items-center text-slate-400"><X className="size-4" /></button>}
           </label>
           {open && sugg.length > 0 && (
@@ -252,7 +252,7 @@ function Compare({ p, idx, rows, filters, photos }) {
           <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 sm:gap-6">
             <Head x={p} T={T} photos={photos} />
             <span className="digits self-center text-2xl text-slate-500">VS</span>
-            {other ? <Head x={other} T={T} photos={photos} /> : <div className="grid place-items-center gap-2 text-center text-sm text-slate-400"><div className="grid size-20 place-items-center rounded-2xl border border-dashed border-white/20 sm:size-24">?</div>Player chuno</div>}
+            {other ? <Head x={other} T={T} photos={photos} /> : <div className="grid place-items-center gap-2 text-center text-sm text-slate-400"><div className="grid size-20 place-items-center rounded-2xl border border-dashed border-white/20 sm:size-24">?</div>Pick a player</div>}
           </div>
         )}
         {A && B && (

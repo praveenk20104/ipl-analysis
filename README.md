@@ -3,7 +3,10 @@
 Premium, IPL-themed 3D analytics dashboard (2008–2022). Phone, tablet, laptop, desktop aur Smart TV, sab pe chalta hai.
 
 - **Theme:** IPL night match. Hero mein 3D stadium hai (floodlights, crowd, LED boards, aur har delivery pe six jaati ball), scoreboard-style numbers, aur team colours mein player trading cards.
-- **Filters:** Season + Team har page pe hain. Players page pe search, role aur sort bhi hai. Filters URL mein save hote hain, isliye koi bhi filtered view link se share kar sakte ho.
+- **Season picker (start screen):** dashboard khulte hi user chunta hai: All seasons, ek season, ya multiple seasons (kuch bhi combination, ya presets jaise "Last 3 seasons"). Saara data usi selection ke hisaab se dikhta hai. Ye picker "Seasons" button se kabhi bhi dobara khul sakta hai.
+- **Filters:** Seasons + Team har page pe hain. Players page pe search, role aur sort bhi hai. Filters URL mein save hote hain, isliye koi bhi filtered view link se share kar sakte ho.
+- **3D:** stadium hero, 3D trophy (Season Story), rolling 3D scoreboard digits wale KPI cards, tilt aur flip cards, aur 3D title-race chart.
+- **Language:** dashboard ka saara text English mein hai.
 - **Accuracy:** 74/74 official-record checks aur 24 filter-engine checks pass hote hain (`npm run verify`).
 - **Stack:** React 19 + Vite + Tailwind v4 + ECharts (+echarts-gl) + React Three Fiber + Motion. Hosting Vercel pe hoti hai.
 
@@ -45,7 +48,8 @@ vercel.com → **Add New → Project** → repo import karo → **Deploy**. Fram
 Link milega: `https://ipl-analysis-dashboard.vercel.app`. Har `git push` pe site apne aap update hogi.
 
 ## 4. Shareable links
-- `/#/home?season=2016&team=rcb`: RCB ka 2016 season
+- `/#/home?seasons=2016&team=rcb`: RCB ka 2016 season
+- `/#/home?seasons=2018,2019,2020`: multiple seasons
 - `/#/player/v-kohli`: Virat Kohli
 - `/#/players?team=csk&sort=wk`: CSK ke top wicket-takers
 - `/#/team/mi`: Mumbai Indians · `/#/venues` · `/#/data`

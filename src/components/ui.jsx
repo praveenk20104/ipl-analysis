@@ -80,7 +80,7 @@ export function TeamChip({ team, size = 'md' }) {
 }
 
 export const Skeleton = ({ className = '' }) => <div className={`animate-pulse rounded-2xl bg-white/[0.05] ${className}`} />
-export const ErrorBox = ({ error }) => <div className="panel p-6 text-rose-300">Data load nahi hua: {String(error?.message || error)}. Page refresh karein.</div>
+export const ErrorBox = ({ error }) => <div className="panel p-6 text-rose-300">Could not load data: {String(error?.message || error)}. Please refresh the page.</div>
 
 /** Progress bar that grows when scrolled into view (CSS transition, works on every device) */
 export function GrowBar({ pct, color, className = 'h-1.5' }) {

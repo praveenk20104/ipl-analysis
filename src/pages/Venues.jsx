@@ -8,7 +8,7 @@ import { FilterBar } from '../components/Layout'
 import { Section, Stat, Segmented, TeamChip } from '../components/ui'
 
 export default function Venues() {
-  const { idx, M, filters } = useApp()
+  const { idx, M, filters, openPicker } = useApp()
   const [country, setCountry] = useState('all')
   const [sel, setSel] = useState(null)
   const all = useMemo(() => venueStats(filterMatches(M, filters), idx.venues), [M, filters, idx])
@@ -18,9 +18,9 @@ export default function Venues() {
   const countries = [...new Set(all.map((x) => x.country))]
   return (
     <div className="grid gap-12 pt-6 sm:gap-16 sm:pt-10">
-      <Section kicker="Grounds" title="Venue guide" insight={`${list.length} venues. Kis ground pe pehle batting karna better hai aur kahan chase? Card pe tap karke details dekho.`}>
+      <Section kicker="Grounds" title="Venue guide" insight={`${list.length} venues. Where is it better to bat first, and where should you chase? Tap a venue for details.`}>
         <div className="grid gap-3">
-          <FilterBar meta={idx} filters={filters} extra={<Segmented size="sm" value={country} onChange={(c) => { setCountry(c); setSel(null) }} options={[{ value: 'all', label: 'All' }, ...countries.map((c) => ({ value: c, label: c }))]} />} />
+          <FilterBar meta={idx} filters={filters} onOpenSeasons={openPicker} extra={<Segmented size="sm" value={country} onChange={(c) => { setCountry(c); setSel(null) }} options={[{ value: 'all', label: 'All' }, ...countries.map((c) => ({ value: c, label: c }))]} />} />
         </div>
       </Section>
       {v && (
@@ -32,7 +32,7 @@ export default function Venues() {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <Stat label="Matches" value={v.matches} />
-            <Stat label="Avg 1st innings" value={v.avgFirst} decimals={0} accent="#f8c548" sub="D/L aur no-result chhod ke" />
+            <Stat label="Avg 1st innings" value={v.avgFirst} decimals={0} accent="#f8c548" sub="Excludes rain-affected & no-result games" />
             <Stat label="Sixes" value={v.sixes} accent="#5b8cff" sub={`${dec(v.sixes / v.matches, 1)} per match`} />
             <Stat label="Highest total" value={v.hi ? `${v.hi[1]}/${v.hi[2]}` : '–'} accent="#2fbf71" sub={v.hi ? T[v.hi[0]].name : ''} />
           </div>
@@ -50,7 +50,7 @@ export default function Venues() {
           </button>
         ))}
       </div>
-      <p className="-mt-6 text-sm text-slate-400"><span className="mr-1 inline-block size-2.5 rounded-full bg-gold" /> batting first jeeta <span className="ml-3 mr-1 inline-block size-2.5 rounded-full bg-[#5b8cff]" /> chase karke jeeta</p>
+      <p className="-mt-6 text-sm text-slate-400"><span className="mr-1 inline-block size-2.5 rounded-full bg-gold" /> won batting first <span className="ml-3 mr-1 inline-block size-2.5 rounded-full bg-[#5b8cff]" /> won chasing</p>
     </div>
   )
 }
@@ -68,7 +68,7 @@ function Pitch({ v }) {
         </div>
       </div>
       <div className="mx-auto mt-3 flex max-w-md justify-between text-sm"><span className="text-gold">Bat first won {v.batFirstWins}</span><span className="text-[#8fb0ff]">Chasing won {v.chaseWins}</span></div>
-      <p className="mt-3 text-center text-[0.95rem] text-slate-300">{v.batFirstWins + v.chaseWins === 0 ? 'Is filter mein koi result wala match nahi hai.' : bf > 55 ? 'Yahan pehle batting karne wali team ka record better hai.' : bf < 45 ? 'Yahan chase karna zyada safal raha hai.' : 'Yahan dono tareekon se lagbhag barabar matches jeete gaye.'}</p>
+      <p className="mt-3 text-center text-[0.95rem] text-slate-300">{v.batFirstWins + v.chaseWins === 0 ? 'No completed matches in this selection.' : bf > 55 ? 'Teams batting first have the better record here.' : bf < 45 ? 'Chasing has been the more successful option here.' : 'Batting first and chasing have been almost equally successful here.'}</p>
     </div>
   )
 }

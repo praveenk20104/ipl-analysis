@@ -6,7 +6,7 @@ export default function Chart3D({ option, className = 'h-96', label }) {
   const [ref, seen] = useInView('100px'); const { touch } = useScreen(); const [on, setOn] = useState(false); const [k, setK] = useState(0)
   return (
     <div ref={ref} className={`relative w-full ${className}`} role="img" aria-label={label}>
-      {seen && option && <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-slate-400">3D load ho raha hai…</div>}>
+      {seen && option && <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-slate-400">Loading 3D view…</div>}>
         <div className="absolute inset-0" style={{ pointerEvents: touch && !on ? 'none' : 'auto' }}><GL key={k} option={option} notMerge style={{ height: '100%', width: '100%' }} autoResize /></div>
       </Suspense>}
       <div className="absolute bottom-3 right-3 flex gap-2">

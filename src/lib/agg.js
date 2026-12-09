@@ -35,17 +35,29 @@ function add(a, row, col, team) {
   if (row[1] >= a.lastSeason) { a.lastSeason = row[1]; a.lastTeam = team }
 }
 
+/** filters: { seasons: null (all) | number[] , team: 'all' | teamIndex } */
 export function matchFilter(f) {
-  const s = f.season === 'all' || f.season === undefined ? null : +f.season
+  const S = Array.isArray(f.seasons) && f.seasons.length ? new Set(f.seasons) : null
   const t = f.team === 'all' || f.team === undefined || f.team === null ? null : +f.team
-  return { s, t }
+  return { S, t }
+}
+const inS = (S, y) => S === null || S.has(y)
+
+/** Human label for a season selection */
+export function seasonLabel(seasons, { short = false } = {}) {
+  if (!seasons || !seasons.length) return short ? 'All seasons' : 'All seasons (2008–2022)'
+  const a = [...seasons].sort((x, y) => x - y)
+  if (a.length === 1) return `IPL ${a[0]}`
+  const contiguous = a.every((y, i) => i === 0 || y === a[i - 1] + 1)
+  if (contiguous) return `${a[0]}–${a[a.length - 1]}`
+  return short ? `${a.length} seasons` : a.length <= 4 ? a.join(', ') : `${a.length} seasons (${a[0]}–${a[a.length - 1]})`
 }
 
 /** Map<playerIndex, aggregate> for the current season/team filter */
 export function aggregatePlayers(rows, idx, f) {
-  const { s, t } = matchFilter(f); const out = new Map()
+  const { S, t } = matchFilter(f); const out = new Map()
   for (const r of rows) {
-    if (s !== null && r[1] !== s) continue
+    if (!inS(S, r[1])) continue
     if (t !== null && r[2] !== t) continue
     let a = out.get(r[0]); if (!a) { a = empty(); out.set(r[0], a) }
     add(a, r, idx.col, r[2])
@@ -56,14 +68,14 @@ export function aggregatePlayers(rows, idx, f) {
 
 /** One player's aggregate, plus per-season breakdown (respecting team filter) */
 export function playerDetail(rows, idx, pi, f) {
-  const { s, t } = matchFilter(f)
+  const { S, t } = matchFilter(f)
   const all = empty(), bySeason = new Map()
   for (const r of rows) {
     if (r[0] !== pi) continue
     if (t !== null && r[2] !== t) continue
     let a = bySeason.get(r[1]); if (!a) { a = empty(); bySeason.set(r[1], a) }
     add(a, r, idx.col, r[2])
-    if (s === null || r[1] === s) add(all, r, idx.col, r[2])
+    if (inS(S, r[1])) add(all, r, idx.col, r[2])
   }
   bySeason.forEach(finalize)
   return { agg: finalize(all), seasons: [...bySeason.entries()].sort((a, b) => a[0] - b[0]) }
@@ -75,8 +87,8 @@ export function playerDetail(rows, idx, pi, f) {
 export const MI = { id: 0, season: 1, date: 2, no: 3, t1: 4, t2: 5, toss: 6, dec: 7, win: 8, by: 9, margin: 10, dl: 11, res: 12, potm: 13, venue: 14, i1: 15, i2: 16 }
 
 export function filterMatches(M, f) {
-  const { s, t } = matchFilter(f)
-  return M.filter((m) => (s === null || m[1] === s) && (t === null || m[4] === t || m[5] === t))
+  const { S, t } = matchFilter(f)
+  return M.filter((m) => inS(S, m[1]) && (t === null || m[4] === t || m[5] === t))
 }
 
 export function matchKpis(M, f) {

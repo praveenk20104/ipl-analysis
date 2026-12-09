@@ -4,25 +4,29 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useApp } from '../App'
 import { useData } from '../lib/data'
 import { useRem, useScreen, navigate } from '../lib/hooks'
-import { aggregatePlayers, filterMatches, matchKpis } from '../lib/agg'
+import { aggregatePlayers, filterMatches, matchKpis, seasonLabel } from '../lib/agg'
 import { base, ax, vgrad, GOLD } from '../lib/theme'
 import { num, dec } from '../lib/format'
-import { Section, Stat, TeamChip, Select } from '../components/ui'
+import { Section, Stat, TeamChip } from '../components/ui'
+import { SeasonButton } from '../components/Layout'
 import { TrophyIcon, BatIcon, BallIcon } from '../components/icons'
 import { setFilter } from '../lib/hooks'
 import PlayerPhoto from '../components/PlayerPhoto'
 import Chart from '../components/Chart'
 
 export default function Team() {
-  const { idx, rows, M, filters, photos, route } = useApp()
+  const { idx, rows, M, filters, photos, route, openPicker } = useApp()
   const { data } = useData('points')
   const rem = useRem(); const scr = useScreen()
   const T = idx.teams
   const ti = idx.teamByCode[route.id] ?? 1
   const t = T[ti]
-  const f = { season: filters.season, team: ti }
-  const k = useMemo(() => matchKpis(filterMatches(M, f), f), [M, filters.season, ti]) // eslint-disable-line
-  const agg = useMemo(() => aggregatePlayers(rows, idx, f), [rows, idx, filters.season, ti]) // eslint-disable-line
+  const f = { seasons: filters.seasons, team: ti }
+  const sk = filters.seasons.join(',')
+  const inSel = (y) => !filters.seasons.length || filters.seasons.includes(y)
+  const scope = seasonLabel(filters.seasons)
+  const k = useMemo(() => matchKpis(filterMatches(M, f), f), [M, sk, ti]) // eslint-disable-line
+  const agg = useMemo(() => aggregatePlayers(rows, idx, f), [rows, idx, sk, ti]) // eslint-disable-line
   const titles = idx.summary.filter((s) => s.champion === ti)
   const finals = idx.summary.filter((s) => s.champion === ti || s.runner_up === ti)
 
@@ -35,7 +39,7 @@ export default function Team() {
       m.set(opp, r)
     }
     return [...m.values()].sort((a, b) => b.p - a.p)
-  }, [M, filters.season, ti]) // eslint-disable-line
+  }, [M, sk, ti]) // eslint-disable-line
 
   const pts = (data?.[0] || []).filter((r) => r.team === t.name)
   const journey = {
@@ -43,7 +47,7 @@ export default function Team() {
     grid: { left: 8, right: 8, top: 30, bottom: 8, containLabel: true },
     xAxis: { type: 'category', data: pts.map((r) => r.season), ...ax(rem), axisLabel: { ...ax(rem).axisLabel, interval: scr.phone ? 1 : 0 } },
     yAxis: { type: 'value', ...ax(rem), min: 0, minInterval: 2 },
-    series: [{ type: 'bar', barMaxWidth: 40, data: pts.map((r) => ({ value: r.points, itemStyle: { borderRadius: [8, 8, 0, 0], color: r.finish === 'Champion' ? vgrad('#fff1c9', GOLD) : r.finish === 'Runner-up' ? vgrad('#e5e9f5', '#7d89a855') : r.finish === 'Playoffs' ? vgrad(t.c1, t.c1 + '44') : vgrad(t.c1 + '77', t.c1 + '11'), opacity: filters.season === 'all' || r.season === filters.season ? 1 : 0.3 } })),
+    series: [{ type: 'bar', barMaxWidth: 40, data: pts.map((r) => ({ value: r.points, itemStyle: { borderRadius: [8, 8, 0, 0], color: r.finish === 'Champion' ? vgrad('#fff1c9', GOLD) : r.finish === 'Runner-up' ? vgrad('#e5e9f5', '#7d89a855') : r.finish === 'Playoffs' ? vgrad(t.c1, t.c1 + '44') : vgrad(t.c1 + '77', t.c1 + '11'), opacity: inSel(r.season) ? 1 : 0.3 } })),
       label: { show: true, position: 'top', fontSize: rem * 0.95, formatter: (x) => ({ Champion: '🏆', 'Runner-up': '🥈', Playoffs: '★' }[pts[x.dataIndex].finish] || '') , color: GOLD } }],
   }
   const bat = [...agg.entries()].sort((a, b) => b[1].runs - a[1].runs).slice(0, 5)
@@ -52,9 +56,7 @@ export default function Team() {
     <div className="grid gap-12 pt-6 sm:gap-16 sm:pt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button onClick={() => navigate('teams')} className="flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white"><ArrowLeft className="size-4" /> All teams</button>
-        <Select label="Season" value={filters.season} onChange={(v) => setFilter({ season: v })} className="w-56">
-          <option value="all">All seasons</option>{[...idx.seasons].reverse().map((s) => <option key={s} value={s}>IPL {s}</option>)}
-        </Select>
+        <SeasonButton meta={idx} seasons={filters.seasons} onOpen={openPicker} className="w-56" />
       </div>
 
       <section className="relative overflow-hidden rounded-[2rem] border border-white/10 p-6 sm:p-10" style={{ background: `radial-gradient(50rem 26rem at 100% 0%, ${t.c1}aa, transparent 60%), linear-gradient(135deg, ${t.c1}55, #06103a 60%)` }}>
@@ -65,23 +67,23 @@ export default function Team() {
           <h1 className="mt-4 font-display text-[3rem] font-extrabold uppercase leading-[0.9] text-white sm:text-[4.5rem] 3xl:text-[6rem]">{t.name}</h1>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {titles.length ? titles.map((s) => <span key={s.season} className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-night-950/50 px-3 py-1.5 font-display text-lg font-bold text-gold backdrop-blur"><TrophyIcon className="size-5" />{s.season}</span>)
-              : <span className="text-slate-200">Abhi tak title nahi jeeta · {finals.length} final{finals.length === 1 ? '' : 's'} khele</span>}
+              : <span className="text-slate-200">No title yet · {finals.length} final{finals.length === 1 ? '' : 's'} played</span>}
           </div>
         </div>
       </section>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat label="Matches" value={k.matches} sub={filters.season === 'all' ? 'All seasons' : `IPL ${filters.season}`} accent={t.c1} />
+        <Stat label="Matches" value={k.matches} sub={scope} accent={t.c1} />
         <Stat label="Won" value={k.wins} accent="#2fbf71" sub={`${k.losses} lost${k.nr ? ` · ${k.nr} NR` : ''}`} />
         <Stat label="Win rate" value={k.decided ? (k.wins / k.decided) * 100 : null} decimals={1} suffix="%" accent={GOLD} />
         <Stat label="Chasing wins" value={k.chaseGames ? (k.chaseWins / k.chaseGames) * 100 : null} decimals={0} suffix="%" accent="#5b8cff" sub={`${k.chaseWins} of ${k.chaseGames} chases`} />
       </div>
 
-      <Section kicker="Journey" title="Season by season" insight="Har season ke league points. 🏆 = Champion · 🥈 = Runner-up · ★ = Playoffs tak pahunche.">
+      <Section kicker="Journey" title="Season by season" insight="League points in every season. 🏆 Champion · 🥈 Runner-up · ★ Reached the playoffs. Your selected seasons are highlighted.">
         <div className="panel p-4 sm:p-6"><Chart option={journey} className="h-72 sm:h-80 3xl:h-[28rem]" label="League points by season" /></div>
       </Section>
 
-      <Section kicker="Rivalries" title="Head to head" insight={`${t.code} ka har opponent ke against record${filters.season === 'all' ? '' : ` (IPL ${filters.season})`}. Green = jeet, red = haar.`}>
+      <Section kicker="Rivalries" title="Head to head" insight={`${t.code}'s record against every opponent · ${scope}. Green = wins, red = losses.`}>
         <div className="panel grid gap-1 p-3 sm:grid-cols-2 sm:gap-x-8 sm:p-6">
           {h2h.map((r, i) => {
             const o = T[r.opp]; const dec_ = r.w + r.l
@@ -102,14 +104,14 @@ export default function Team() {
         </div>
       </Section>
 
-      <Section kicker="Legends" title={`${t.code} greats`} insight={`Sirf ${t.name} ke liye banaye runs aur liye wickets${filters.season === 'all' ? '' : ` (IPL ${filters.season})`}.`}>
+      <Section kicker="Legends" title={`${t.code} greats`} insight={`Runs scored and wickets taken for ${t.name} only · ${scope}.`}>
         <div className="grid gap-4 lg:grid-cols-2">
           {[['Top run-scorers', BatIcon, bat, 'runs', '#ff8a1f'], ['Top wicket-takers', BallIcon, bowl, 'wk', '#a855f7']].map(([title, I, list, key, c]) => (
             <div key={title} className="panel p-5 sm:p-6">
               <div className="mb-3 flex items-center gap-2"><I className="size-5" style={{ color: c }} /><h3 className="font-display text-xl font-bold uppercase text-white">{title}</h3></div>
               <ol className="grid gap-1.5">{list.map(([pi, a], j) => {
                 const p = idx.players[pi]
-                return <li key={pi}><button onClick={() => navigate('player', p.s, { team: t.code.toLowerCase(), season: filters.season })} className="group flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/[0.04]">
+                return <li key={pi}><button onClick={() => navigate('player', p.s, { team: t.code.toLowerCase(), seasons: sk })} className="group flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/[0.04]">
                   <span className={`digits w-6 text-[1.5rem] ${j === 0 ? 'text-gold' : 'text-slate-500'}`}>{j + 1}</span>
                   <PlayerPhoto p={p} team={t} photos={photos} className="size-12" rounded="rounded-xl" />
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-white group-hover:text-orange-ipl">{p.n}</span><span className="text-xs text-slate-400">{key === 'runs' ? `SR ${dec(a.sr, 1)} · ${a.inn} inns` : `Econ ${dec(a.eco)} · ${a.binn} inns`}</span></span>
@@ -119,7 +121,7 @@ export default function Team() {
             </div>
           ))}
         </div>
-        <button onClick={() => navigate('players', null, { team: t.code.toLowerCase(), season: filters.season })} className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-orange-ipl">See every {t.code} player <ArrowRight className="size-4" /></button>
+        <button onClick={() => navigate('players', null, { team: t.code.toLowerCase(), seasons: sk })} className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-orange-ipl">See every {t.code} player <ArrowRight className="size-4" /></button>
       </Section>
     </div>
   )

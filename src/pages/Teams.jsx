@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { motion } from 'motion/react'
 import { useApp } from '../App'
 import { useLowPower, useRem, useScreen, navigate } from '../lib/hooks'
-import { filterMatches, matchKpis } from '../lib/agg'
+import { filterMatches, matchKpis, seasonLabel } from '../lib/agg'
 import { base, GOLD } from '../lib/theme'
 import { dec } from '../lib/format'
 import { FilterBar } from '../components/Layout'
@@ -12,17 +12,17 @@ import TiltCard from '../components/TiltCard'
 import Chart3D from '../components/Chart3D'
 
 export default function Teams() {
-  const { idx, M, filters } = useApp()
+  const { idx, M, filters, openPicker } = useApp()
   const rem = useRem(); const scr = useScreen(); const low = useLowPower()
   const T = idx.teams
-  const titles = {}; idx.summary.forEach((s) => { if (filters.season === 'all' || s.season === filters.season) titles[s.champion] = (titles[s.champion] || 0) + 1 })
-  const cards = T.map((t, i) => ({ t, i, k: matchKpis(filterMatches(M, { season: filters.season, team: i }), { team: i }) })).filter((c) => c.k.matches > 0)
+  const titles = {}; idx.summary.forEach((s) => { if (!filters.seasons.length || filters.seasons.includes(s.season)) titles[s.champion] = (titles[s.champion] || 0) + 1 })
+  const cards = T.map((t, i) => ({ t, i, k: matchKpis(filterMatches(M, { seasons: filters.seasons, team: i }), { team: i }) })).filter((c) => c.k.matches > 0)
     .sort((a, b) => (titles[b.i] || 0) - (titles[a.i] || 0) || b.t.active - a.t.active || b.k.wins / (b.k.decided || 1) - a.k.wins / (a.k.decided || 1))
   return (
     <div className="grid gap-12 pt-6 sm:gap-16 sm:pt-10">
-      <Section kicker="Franchises" title="Pick a team" insight={`${filters.season === 'all' ? '2008–2022' : `IPL ${filters.season}`}: ${cards.length} teams. Team card pe tap karke unki journey, rivalries aur legends dekho.`}>
+      <Section kicker="Franchises" title="Pick a team" insight={`${seasonLabel(filters.seasons)}: ${cards.length} teams. Tap a team to see its journey, rivalries and legends.`}>
         <div className="grid gap-4">
-          <FilterBar meta={idx} filters={filters} />
+          <FilterBar meta={idx} filters={filters} onOpenSeasons={openPicker} />
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {cards.map(({ t, i, k }, n) => {
               const dim = filters.team !== 'all' && filters.team !== i
@@ -47,7 +47,7 @@ export default function Teams() {
               )
             })}
           </div>
-          <p className="text-sm text-slate-400">Win rate = jeete hue matches ÷ result wale matches (no-result chhod ke). Super Over se jeete match jeet mein gine gaye hain.</p>
+          <p className="text-sm text-slate-400">Win rate = wins ÷ matches with a result (no-results excluded). Super Over wins count as wins.</p>
         </div>
       </Section>
       <Skyline idx={idx} M={M} filters={filters} rem={rem} scr={scr} low={low} />
@@ -63,9 +63,9 @@ function Skyline({ idx, M, filters, rem, scr, low }) {
     const champ = Object.fromEntries(idx.summary.map((s) => [s.season, s.champion]))
     const data = []
     seasons.forEach((s, si) => teams.forEach((ti) => {
-      const k = matchKpis(filterMatches(M, { season: s, team: ti }), { team: ti })
+      const k = matchKpis(filterMatches(M, { seasons: [s], team: ti }), { team: ti })
       if (!k.matches) return
-      const on = filters.team === 'all' || filters.team === ti
+      const on = (filters.team === 'all' || filters.team === ti) && (!filters.seasons.length || filters.seasons.includes(s))
       data.push({ value: [si, ti, k.wins], itemStyle: { color: champ[s] === ti ? GOLD : T[ti].c1, opacity: on ? 1 : 0.12 }, raw: [s, ti, k.wins, k.matches, champ[s] === ti] })
     }))
     const fs = Math.round(rem * 0.68)
@@ -81,9 +81,9 @@ function Skyline({ idx, M, filters, rem, scr, low }) {
         postEffect: { enable: !scr.phone && !low, SSAO: { enable: true, radius: 2, intensity: 1.1 } }, temporalSuperSampling: { enable: !scr.phone && !low } },
       series: [{ type: 'bar3D', data, shading: 'realistic', barSize: 6.5, bevelSize: 0.3, realisticMaterial: { roughness: 0.5 } }],
     }
-  }, [T, idx, M, filters.team, rem, scr.phone, low])
+  }, [T, idx, M, filters.team, filters.seasons, rem, scr.phone, low])
   return (
-    <Section kicker="3D view" title="The title race skyline" insight="Har bar ek team ka ek season hai. Height = us saal kitne matches jeete. Golden bar = us saal ki champion. Team filter lagane par sirf wahi team highlight hoti hai.">
+    <Section kicker="3D view" title="The title race skyline" insight="Each bar is one team in one season. Height shows matches won, and gold bars are that year's champions. Your season and team filters highlight the matching bars.">
       <div className="panel p-2 sm:p-4"><Chart3D option={option} className="h-[24rem] sm:h-[30rem] 3xl:h-[44rem]" label="3D wins by team and season" /></div>
     </Section>
   )
